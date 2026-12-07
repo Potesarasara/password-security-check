@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>パスワード防衛タイプ診断 ＆ 乗っ取り危険度チェック | 大学生向けセキュリティ診断</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;900&family=Space+Grotesk:wght@600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
+  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand-area" id="brandHomeBtn" title="スタート画面へ戻る">
+        <span class="header-badge" id="headerBadge">SECURITY CHECK</span>
+        <span class="header-subtitle" id="headerSubtitle">大学生向け・乗っ取り危険度診断</span>
+      </button>
+      <nav class="header-actions" aria-label="メニュー">
+        <button type="button" class="btn-header btn-header-primary" id="openGuideBtn">
+          🛡️ 簡単対策＆アプリ紹介
+        </button>
+        <button type="button" class="btn-header btn-header-secondary" id="openZukanBtn">
+          👾 全5キャラ図鑑
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container">
+    <!-- Start Screen -->
+    <section id="startScreen" class="screen active" aria-labelledby="mainTitle">
+      <div class="hero-card">
+        <div class="hero-visual" aria-hidden="true">
+          <div class="radar-ring"></div>
+          <div class="hero-shield">🛡️</div>
+        </div>
+
+        <h1 class="main-title" id="mainTitle">
+          パスワード防衛タイプ診断<br class="sp-only" />
+          <span class="title-amp">＆</span> 乗っ取り危険度チェック
+        </h1>
+
+        <p class="sub-copy" id="subCopy">
+          大学生のための3分セキュリティ診断！ 5つの質問に答えて、あなたの「パスワード管理レベル（全5キャラ）」と「乗っ取り危険度（％）」をチェックしよう。
+        </p>
+
+        <div class="feature-badges" id="featureBadges">
+          <span class="feature-badge">⚡ 全5問・約1分（直感で選べる）</span>
+          <span class="feature-badge">📊 危険度 0〜100%（リアルなリスク算出）</span>
+          <span class="feature-badge">👾 全5キャラ判定（レベル別アドバイス）</span>
+        </div>
+
+        <div class="start-cta-wrap">
+          <button type="button" class="btn-start" id="startBtn">
+            <span>診断をスタートする</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <p class="privacy-note">
+          ※ 回答データはブラウザ内でのみ計算され、外部に送信・保存されません。
+        </p>
+      </div>
+    </section>
+
+    <!-- Quiz Screen -->
+    <section id="quizScreen" class="screen" aria-live="polite">
+      <div class="quiz-card">
+        <div class="quiz-top">
+          <div class="quiz-progress-meta">
+            <span class="quiz-step-label" id="quizStepLabel">QUESTION 1 / 5</span>
+            <span class="quiz-category-badge" id="quizCategoryBadge">Q1. 使い回し度</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="20" id="progressBarTrack">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <div class="quiz-body">
+          <div class="select-mode-row">
+            <span class="select-mode-badge" id="selectModeBadge">単一選択</span>
+          </div>
+          <h2 class="question-text" id="questionText"></h2>
+          <p class="multi-hint hidden" id="multiHint">
+            ✅ あてはまるものをすべてお選びください。
+          </p>
+
+          <div class="options-list" id="optionsList"></div>
+
+          <p class="validation-msg hidden" id="validationMsg">
+            ⚠️ 少なくとも1つ選択してください。
+          </p>
+        </div>
+
+        <div class="quiz-footer">
+          <button type="button" class="btn-nav btn-prev" id="prevBtn">
+            ← 前の質問へ
+          </button>
+          <button type="button" class="btn-nav btn-next" id="nextBtn">
+            次の質問へ →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result Screen -->
+    <section id="resultScreen" class="screen" aria-live="polite">
+      <!-- Character & Score Hero -->
+      <div class="result-hero-card" id="resultHeroCard">
+        <div class="result-top-bar">
+          <span class="result-lv-pill" id="resultLvPill">Lv.1</span>
+          <span class="result-danger-badge" id="resultDangerBadge">危険レベル：低</span>
+        </div>
+
+        <div class="result-main-grid">
+          <div class="result-char-stage">
+            <div class="char-illustration" id="resultCharSvg"></div>
+            <p class="char-motif" id="resultCharMotif"></p>
+          </div>
+
+          <div class="result-summary-col">
+            <div class="risk-meter-box">
+              <div class="risk-meter-header">
+                <span class="risk-meter-label">あなたの乗っ取り危険度</span>
+                <span class="risk-score-num"><span id="resultScoreNum">0</span><small>%</small></span>
+              </div>
+              <div class="risk-bar-track">
+                <div class="risk-bar-fill" id="resultRiskBar"></div>
+              </div>
+              <div class="risk-scale-labels">
+                <span>0%（安全）</span>
+                <span>50%</span>
+                <span>100%（超危険）</span>
+              </div>
+            </div>
+
+            <div class="char-name-block">
+              <span class="char-type-label">あなたのパスワード防衛タイプ</span>
+              <h2 class="result-char-name" id="resultCharName"></h2>
+              <p class="result-catchcopy" id="resultCatchcopy"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Special Callout (Lv.2 Praise or Lv.3-5 Urgent Action) -->
+        <div id="specialCalloutContainer"></div>
+
+        <!-- Standard Detail Cards (Style / Risk / Action) -->
+        <div class="result-details-grid" id="resultDetailsGrid"></div>
+
+        <div class="result-actions-row">
+          <button type="button" class="btn-action btn-sim-inline" id="resultSimBtn">
+            🎮 パスワード作成体験へ
+          </button>
+          <button type="button" class="btn-action btn-retry" id="retryBtn">
+            🔄 もう一度診断する
+          </button>
+          <button type="button" class="btn-action btn-zukan-inline" id="resultZukanBtn">
+            👾 全5キャラ図鑑を見る
+          </button>
+          <button type="button" class="btn-action btn-share" id="shareBtn">
+            📋 診断結果をコピー
+          </button>
+        </div>
+      </div>
+
+      <!-- Simulation Promo Card -->
+      <div class="sim-promo-card">
+        <div class="sim-promo-text">
+          <span class="sim-promo-badge">🎮 実践チャレンジ（場合分けシミュレーション）</span>
+          <h3>パスワードを考えてみよう！作成＆保存シミュレーション</h3>
+          <p>
+            「自分で覚えるべき場所」と「アプリに任せて自動生成する場所」では、ベストな作り方・保存方法が変わります！実際の画面を模擬体験してみよう。
+          </p>
+        </div>
+        <button type="button" class="btn-start-sim" id="openSimBtn">
+          シミュレーションを始める →
+        </button>
+      </div>
+
+      <!-- Answer Breakdown / Supplements -->
+      <div class="feedback-section-card">
+        <div class="section-heading-row">
+          <span class="section-tag">DIAGNOSIS REPORT</span>
+          <h3 class="section-title">あなたの回答カルテ（質問別フィードバック）</h3>
+        </div>
+        <div class="feedback-list" id="feedbackList"></div>
+      </div>
+
+      <!-- Common Bottom Part 1: Password App & Official Guide Card -->
+      <div class="guide-banner-card" id="appGuideCard">
+        <span class="guide-badge">今すぐ0円でできる対策</span>
+        <h3 class="guide-title">パスワード管理アプリ＆公式設定ガイド</h3>
+        <p class="guide-desc">
+          「面倒くさい」「覚えられない」を解決する一番簡単な方法は、スマホに最初から入っている無料の管理機能に丸投げすることです。以下の公式ガイドからすぐに使い始められます！
+        </p>
+
+        <div class="guide-links-grid">
+          <a
+            href="https://support.apple.com/ja-jp/120758"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="official-link-card"
+          >
+            <span class="official-link-icon">🍎</span>
+            <span class="official-link-text">
+              <strong>Apple「パスワード」アプリ</strong>
+              <small>iPhone標準搭載の無料アプリ解説 ↗</small>
+            </span>
+          </a>
+          <a
+            href="https://passwords.google.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="official-link-card"
+          >
+            <span class="official-link-icon">🌐</span>
+            <span class="official-link-text">
+              <strong>Google パスワードマネージャー</strong>
+              <small>漏洩チェック機能付き管理画面 ↗</small>
+            </span>
+          </a>
+        </div>
+
+        <button type="button" class="btn-open-steps" id="openStepsModalBtn">
+          📖 3ステップで完了！一番簡単なパスワードの守り方を見る
+        </button>
+      </div>
+
+      <!-- Common Bottom Part 2: 3 Golden Rules -->
+      <div class="rules-section-card">
+        <div class="section-heading-row">
+          <span class="section-tag">3 GOLDEN RULES</span>
+          <h3 class="section-title">もう乗っ取られない！3つの鉄則</h3>
+        </div>
+        <div class="rules-grid" id="goldenRulesGrid"></div>
+      </div>
+    </section>
+
+    <!-- Simulation Screen -->
+    <section id="simScreen" class="screen" aria-live="polite">
+      <div class="sim-card">
+        <div class="sim-header-bar">
+          <button type="button" class="btn-back-result" id="backToResultBtn">
+            ← 診断結果に戻る
+          </button>
+          <span class="sim-header-badge">PASSWORD SIMULATOR</span>
+        </div>
+
+        <h2 class="sim-title">🎮 パスワードを考えてみよう！作成＆保存シミュレーション</h2>
+        <p class="sim-lead">
+          パスワードは<strong>「使う場面」によってベストな作り方・保存方法が変わります</strong>。下の2つのケースを切り替えて、両方体験してみよう！
+        </p>
+
+        <!-- Case Branch Tabs -->
+        <div class="sim-tabs" role="tablist" aria-label="シミュレーションの場面選択">
+          <button type="button" class="sim-tab active" id="simTabA" role="tab" aria-selected="true">
+            <span class="sim-tab-tag">ケースA｜自動生成が使えない場面</span>
+            <span class="sim-tab-name">📱 自分で覚える場所（端末ロック等）</span>
+            <span class="sim-done-pill hidden" id="simDoneA">✓ クリア</span>
+          </button>
+          <button type="button" class="sim-tab" id="simTabB" role="tab" aria-selected="false">
+            <span class="sim-tab-tag">ケースB｜自動生成が使える場面</span>
+            <span class="sim-tab-name">🌐 普段のSNS・通販サイト登録</span>
+            <span class="sim-done-pill hidden" id="simDoneB">✓ クリア</span>
+          </button>
+        </div>
+
+        <!-- Case A Panel: Manual Passphrase -->
+        <div id="simPanelA" class="sim-panel">
+          <div class="sim-scenario-box sim-scenario-a">
+            <span class="sim-case-badge">自動生成NG・自分で考えて覚えるケース</span>
+            <h3>シチュエーション：スマホのロック解除やPCのログイン設定</h3>
+            <p>
+              端末のロック画面やメインアカウントなど、<strong>パスワード管理アプリを開く前に自分の頭で入力する場所</strong>では自動生成に頼れません。推測されにくく覚えやすい「パスフレーズ」を作ってみよう！
+            </p>
+          </div>
+
+          <div class="sim-step-block">
+            <div class="sim-step-head">
+              <span class="sim-step-num">STEP 1</span>
+              <h4>強いパスワード（パスフレーズ）を作ってみよう</h4>
+            </div>
+
+            <div class="sim-tips-box">
+              <strong>💡 コツ：</strong>「昨日の夜ご飯はカレーだった」など、自分だけが覚えている短い文章をローマ字＋数字・記号にすると、長くて破られにくくなります！（例：<code>KinouNoKare-2026!</code>）
+            </div>
+
+            <div class="sim-input-row">
+              <input
+                type="text"
+                id="simInputA"
+                class="sim-input"
+                placeholder="例：KinouNoKare-2026!（試したいパスワードを入力）"
+                autocomplete="off"
+              />
+              <button type="button" class="btn-sim-sample" id="simSampleABtn">例文を入れる</button>
+            </div>
+
+            <!-- Optional Personal Info Leak Check -->
+            <div class="personal-check-card">
+              <div class="personal-check-head">
+                <div>
+                  <span class="personal-check-badge">🔍 任意チェック</span>
+                  <h5>個人情報が入っていないかチェックしてみよう</h5>
+                </div>
+                <button type="button" class="btn-clear-personal" id="clearPersonalBtn">
+                  🧹 入力をすぐ消去
+                </button>
+              </div>
+
+              <div class="privacy-shield-banner">
+                <span class="privacy-shield-icon">🔒</span>
+                <p>
+                  <strong>個人情報はサイトに保存・送信されないため流出しません！</strong><br />
+                  入力した情報はあなたの端末（ブラウザ内のメモリ）上だけで照合され、外部への送信や保存は一切行われません。ページを閉じるか「入力をすぐ消去」を押すと完全に消えるので安心してチェックできます。
+                </p>
+              </div>
+
+              <div class="personal-inputs-grid">
+                <div class="personal-field personal-field-birth">
+                  <label for="checkBirthYear">誕生日（西暦・月・日／月日だけでもOK）</label>
+                  <div class="birthday-split-row">
+                    <input
+                      type="text"
+                      id="checkBirthYear"
+                      class="birth-input-year"
+                      inputmode="numeric"
+                      maxlength="4"
+                      placeholder="2004"
+                      autocomplete="off"
+                      aria-label="誕生年（西暦）"
+                    />
+                    <span class="birth-sep">年</span>
+                    <input
+                      type="text"
+                      id="checkBirthMonth"
+                      class="birth-input-md"
+                      inputmode="numeric"
+                      maxlength="2"
+                      placeholder="5"
+                      autocomplete="off"
+                      aria-label="誕生月"
+                    />
+                    <span class="birth-sep">月</span>
+                    <input
+                      type="text"
+                      id="checkBirthDay"
+                      class="birth-input-md"
+                      inputmode="numeric"
+                      maxlength="2"
+                      placeholder="12"
+                      autocomplete="off"
+                      aria-label="誕生日"
+                    />
+                    <span class="birth-sep">日</span>
+                  </div>
+                </div>
+                <div class="personal-field">
+                  <label for="checkName">名前・ニックネーム（英字等）</label>
+                  <input
+                    type="text"
+                    id="checkName"
+                    placeholder="例：taro, yamada"
+                    autocomplete="off"
+                  />
+                </div>
+                <div class="personal-field">
+                  <label for="checkPhone">電話番号（下4桁や全体）</label>
+                  <input
+                    type="text"
+                    id="checkPhone"
+                    inputmode="numeric"
+                    placeholder="例：5678 や 09012345678"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <label class="reuse-self-check">
+                <input type="checkbox" id="checkNoReuseA" checked />
+                <span>他のSNSやサイトで使っているパスワードと被っていない（使い回しなし）</span>
+              </label>
+            </div>
+
+            <!-- Live Strength Meter -->
+            <div class="strength-box" id="strengthBoxA">
+              <div class="strength-top">
+                <span class="strength-label">強度判定：<strong id="strengthTextA">未入力</strong></span>
+                <span class="strength-len" id="strengthLenA">0文字</span>
+              </div>
+              <div class="strength-bar-track">
+                <div class="strength-bar-fill" id="strengthBarA"></div>
+              </div>
+              <ul class="strength-checks" id="strengthChecksA"></ul>
+              <p class="strength-advice" id="strengthAdviceA"></p>
+            </div>
+          </div>
+
+          <div class="sim-step-block">
+            <div class="sim-step-head">
+              <span class="sim-step-num">STEP 2</span>
+              <h4>記憶＋「オフライン控えメモ」を作成しよう</h4>
+            </div>
+
+            <div class="mock-paper-card" id="mockPaperCard">
+              <div class="mock-paper-head">
+                <span>📝 自宅保管用セキュリティメモ（イメージ）</span>
+                <span class="mock-paper-stamp hidden" id="paperSavedStamp">✓ 控え完了</span>
+              </div>
+              <div class="mock-paper-body">
+                <div class="mock-paper-row">
+                  <span class="mock-paper-key">対象</span>
+                  <span class="mock-paper-val">スマホ / PC ロック解除・マスター用</span>
+                </div>
+                <div class="mock-paper-row">
+                  <span class="mock-paper-key">作ったパス</span>
+                  <span class="mock-paper-val mock-paper-pwd-wrap">
+                    <code id="paperPwdPreview">（STEP 1で入力すると表示）</code>
+                    <button type="button" class="btn-mini-eye" id="togglePaperPwdBtn">👁️ 表示</button>
+                  </span>
+                </div>
+                <div class="mock-paper-row">
+                  <label class="mock-paper-key" for="paperHintInput">思い出すヒント</label>
+                  <input
+                    type="text"
+                    id="paperHintInput"
+                    class="mock-paper-input"
+                    placeholder="任意：例）昨日の夜ご飯＋今年の西暦"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+              <label class="paper-confirm-check">
+                <input type="checkbox" id="confirmOfflinePaper" checked />
+                <span>スクショ・メモ帳アプリには残さず、自宅の安全な場所（引き出し等）に紙で保管する</span>
+              </label>
+              <button type="button" class="btn-save-paper" id="savePaperBtn">
+                📝 この内容で自宅メモ保管を完了する
+              </button>
+            </div>
+            <div class="sim-result-banner hidden" id="simFeedbackA"></div>
+          </div>
+        </div>
+
+        <!-- Case B Panel: Auto-generation & Password App -->
+        <div id="simPanelB" class="sim-panel hidden">
+          <div class="sim-scenario-box sim-scenario-b">
+            <span class="sim-case-badge">⚡ 自動生成OK・アプリに任せるケース</span>
+            <h3>シチュエーション：新しい通販サイト「CampusMart」に会員登録！</h3>
+            <p>
+              普段のSNSや通販サイトでは、自分で考えるよりも<strong>スマホ標準の「自動生成＋自動保存」</strong>を使うのが圧倒的に安全でラクです。下の架空登録フォームで体験してみよう！
+            </p>
+          </div>
+
+          <div class="sim-step-block">
+            <div class="sim-step-head">
+              <span class="sim-step-num">STEP 1</span>
+              <h4>架空サイト「CampusMart」新規登録フォーム</h4>
+            </div>
+
+            <div class="mock-signup-card">
+              <div class="mock-site-bar">
+                <span class="mock-lock">🔒</span>
+                <span>https://campusmart.example.jp/signup</span>
+              </div>
+              <div class="mock-form-field">
+                <label for="mockEmail">メールアドレス</label>
+                <input type="text" id="mockEmail" value="daigaku_taro@example.ac.jp" readonly />
+              </div>
+              <div class="mock-form-field">
+                <label for="simInputB">パスワードを設定</label>
+                <div class="sim-input-row">
+                  <input
+                    type="text"
+                    id="simInputB"
+                    class="sim-input"
+                    placeholder="自分で入力するか、右の「自動生成」を押してみよう"
+                    autocomplete="off"
+                  />
+                  <button type="button" class="btn-autogen" id="simAutoGenBtn">
+                    ⚡ 強力なパスワードを自動生成
+                  </button>
+                </div>
+              </div>
+
+              <!-- Live Strength Meter B -->
+              <div class="strength-box" id="strengthBoxB">
+                <div class="strength-top">
+                  <span class="strength-label">強度判定：<strong id="strengthTextB">未入力</strong></span>
+                  <span class="strength-len" id="strengthLenB">0文字</span>
+                </div>
+                <div class="strength-bar-track">
+                  <div class="strength-bar-fill" id="strengthBarB"></div>
+                </div>
+                <p class="strength-advice" id="strengthAdviceB"></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-step-block">
+            <div class="sim-step-head">
+              <span class="sim-step-num">STEP 2</span>
+              <h4>擬似「パスワード」アプリに保存してみよう</h4>
+            </div>
+
+            <div class="mock-vault-shell">
+              <div class="vault-app-header">
+                <span class="vault-app-title">🔑 パスワード（保存アプリ体験）</span>
+                <span class="vault-faceid-badge">🛡️ 生体認証で保護</span>
+              </div>
+
+              <!-- Save prompt -->
+              <div class="vault-prompt-card" id="vaultPromptCard">
+                <div class="vault-prompt-lead">
+                  <strong>このパスワードを保存しますか？</strong>
+                  <span>次回から顔認証・指紋認証だけで自動入力できます。</span>
+                </div>
+                <div class="vault-preview-box">
+                  <div class="vault-preview-row">
+                    <span>Webサイト</span>
+                    <strong>campusmart.example.jp</strong>
+                  </div>
+                  <div class="vault-preview-row">
+                    <span>ユーザー名</span>
+                    <strong>daigaku_taro@example.ac.jp</strong>
+                  </div>
+                  <div class="vault-preview-row">
+                    <span>パスワード</span>
+                    <span class="vault-pwd-val">
+                      <code id="vaultPwdPreview">（STEP 1で作成すると表示）</code>
+                      <button type="button" class="btn-mini-eye" id="toggleVaultPwdBtn">👁️ 表示</button>
+                    </span>
+                  </div>
+                </div>
+                <div class="vault-prompt-actions">
+                  <button type="button" class="btn-vault-save" id="vaultSaveBtn">
+                    🔐 Face ID / 指紋認証でアプリに保存する
+                  </button>
+                  <button type="button" class="btn-vault-skip" id="vaultSkipBtn">
+                    今は保存しない
+                  </button>
+                </div>
+              </div>
+
+              <!-- Saved list inside mock app -->
+              <div class="vault-saved-section">
+                <div class="vault-saved-heading">保存済みパスワード一覧</div>
+                <div class="vault-saved-list" id="vaultSavedList">
+                  <div class="vault-saved-item is-sample">
+                    <div class="vault-item-main">
+                      <strong>google.com</strong>
+                      <small>daigaku_taro@gmail.com</small>
+                    </div>
+                    <span class="vault-item-pill">保存済み</span>
+                  </div>
+                  <div class="vault-saved-item is-sample">
+                    <div class="vault-item-main">
+                      <strong>amazon.co.jp</strong>
+                      <small>daigaku_taro@example.ac.jp</small>
+                    </div>
+                    <span class="vault-item-pill">保存済み</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="sim-result-banner hidden" id="simFeedbackB"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>大学生向けセキュリティ啓発プロジェクト — パスワード防衛タイプ診断 ＆ 乗っ取り危険度チェック</p>
+  </footer>
+
+  <!-- Modal 1: 簡単対策＆アプリ紹介 -->
+  <div class="modal-overlay" id="guideModal" role="dialog" aria-modal="true" aria-labelledby="guideModalTitle" hidden>
+    <div class="modal-panel modal-panel-lg">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-badge">🛡️ QUICK GUIDE</span>
+          <h2 class="modal-title" id="guideModalTitle">今すぐできるパスワードの守り方＆アプリ紹介</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="guideModal" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body" id="guideModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal 2: 全5キャラ図鑑 -->
+  <div class="modal-overlay" id="zukanModal" role="dialog" aria-modal="true" aria-labelledby="zukanModalTitle" hidden>
+    <div class="modal-panel modal-panel-xl">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-badge">👾 CHARACTER ENCYCLOPEDIA</span>
+          <h2 class="modal-title" id="zukanModalTitle">全5キャラ図鑑（Lv.1〜Lv.5）</h2>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="zukanModal" aria-label="閉じる">×</button>
+      </div>
+      <div class="modal-body" id="zukanModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Modal 3: よくできました！！達成モーダル -->
+  <div class="modal-overlay" id="congratsModal" role="dialog" aria-modal="true" aria-labelledby="congratsModalTitle" hidden>
+    <div class="modal-panel modal-panel-md congrats-panel">
+      <div class="congrats-body">
+        <div class="congrats-confetti" aria-hidden="true">🎊✨🛡️✨🎉</div>
+        <span class="congrats-badge" id="congratsBadge">MISSION CLEAR!</span>
+        <h2 class="congrats-title" id="congratsModalTitle">よくできました！！</h2>
+        <p class="congrats-subtitle" id="congratsSubtitle"></p>
+        <div class="congrats-message-box" id="congratsMessageBox"></div>
+        <div class="congrats-progress-row" id="congratsProgressRow"></div>
+        <div class="congrats-actions">
+          <button type="button" class="btn-congrats-next" id="congratsNextCaseBtn"></button>
+          <button type="button" class="btn-congrats-back" id="congratsBackResultBtn">
+            診断結果に戻る
+          </button>
+          <button type="button" class="btn-congrats-close" data-close-modal="congratsModal">
+            この画面にとどまる
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="characters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
