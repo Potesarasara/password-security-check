@@ -4,7 +4,6 @@
     currentQuestionIndex: 0,
     answers: {}, // { q1: ['q1_1'], q2: ['q2_1', 'q2_3'], ... }
     lastResult: null, // { score, character, breakdown }
-    simCleared: { A: false, B: false },
   };
 
   // DOM Elements
@@ -15,22 +14,15 @@
 
   const brandHomeBtn = document.getElementById('brandHomeBtn');
   const startBtn = document.getElementById('startBtn');
+  const startSimBtn = document.getElementById('startSimBtn');
   const prevBtn = document.getElementById('prevBtn');
   const nextBtn = document.getElementById('nextBtn');
   const retryBtn = document.getElementById('retryBtn');
   const shareBtn = document.getElementById('shareBtn');
-  const resultSimBtn = document.getElementById('resultSimBtn');
   const openSimBtn = document.getElementById('openSimBtn');
   const backToResultBtn = document.getElementById('backToResultBtn');
 
   // Simulation Elements
-  const simTabA = document.getElementById('simTabA');
-  const simTabB = document.getElementById('simTabB');
-  const simPanelA = document.getElementById('simPanelA');
-  const simPanelB = document.getElementById('simPanelB');
-  const simDoneA = document.getElementById('simDoneA');
-  const simDoneB = document.getElementById('simDoneB');
-
   const simInputA = document.getElementById('simInputA');
   const simSampleABtn = document.getElementById('simSampleABtn');
   const checkBirthYear = document.getElementById('checkBirthYear');
@@ -45,37 +37,15 @@
   const strengthBarA = document.getElementById('strengthBarA');
   const strengthChecksA = document.getElementById('strengthChecksA');
   const strengthAdviceA = document.getElementById('strengthAdviceA');
-  const paperPwdPreview = document.getElementById('paperPwdPreview');
-  const togglePaperPwdBtn = document.getElementById('togglePaperPwdBtn');
-  const paperHintInput = document.getElementById('paperHintInput');
-  const confirmOfflinePaper = document.getElementById('confirmOfflinePaper');
-  const savePaperBtn = document.getElementById('savePaperBtn');
-  const paperSavedStamp = document.getElementById('paperSavedStamp');
+  const simCompleteBtn = document.getElementById('simCompleteBtn');
   const simFeedbackA = document.getElementById('simFeedbackA');
 
   const congratsModal = document.getElementById('congratsModal');
   const congratsBadge = document.getElementById('congratsBadge');
   const congratsSubtitle = document.getElementById('congratsSubtitle');
   const congratsMessageBox = document.getElementById('congratsMessageBox');
-  const congratsProgressRow = document.getElementById('congratsProgressRow');
-  const congratsNextCaseBtn = document.getElementById('congratsNextCaseBtn');
+  const congratsRetrySimBtn = document.getElementById('congratsRetrySimBtn');
   const congratsBackResultBtn = document.getElementById('congratsBackResultBtn');
-
-  const simInputB = document.getElementById('simInputB');
-  const simAutoGenBtn = document.getElementById('simAutoGenBtn');
-  const strengthTextB = document.getElementById('strengthTextB');
-  const strengthLenB = document.getElementById('strengthLenB');
-  const strengthBarB = document.getElementById('strengthBarB');
-  const strengthAdviceB = document.getElementById('strengthAdviceB');
-  const vaultPwdPreview = document.getElementById('vaultPwdPreview');
-  const toggleVaultPwdBtn = document.getElementById('toggleVaultPwdBtn');
-  const vaultSaveBtn = document.getElementById('vaultSaveBtn');
-  const vaultSkipBtn = document.getElementById('vaultSkipBtn');
-  const vaultSavedList = document.getElementById('vaultSavedList');
-  const simFeedbackB = document.getElementById('simFeedbackB');
-
-  let showPaperPwd = false;
-  let showVaultPwd = false;
 
   const quizStepLabel = document.getElementById('quizStepLabel');
   const quizCategoryBadge = document.getElementById('quizCategoryBadge');
@@ -91,20 +61,18 @@
   const resultLvPill = document.getElementById('resultLvPill');
   const resultDangerBadge = document.getElementById('resultDangerBadge');
   const resultCharSvg = document.getElementById('resultCharSvg');
-  const resultCharMotif = document.getElementById('resultCharMotif');
   const resultScoreNum = document.getElementById('resultScoreNum');
   const resultRiskBar = document.getElementById('resultRiskBar');
   const resultCharName = document.getElementById('resultCharName');
   const resultCatchcopy = document.getElementById('resultCatchcopy');
-  const specialCalloutContainer = document.getElementById('specialCalloutContainer');
-  const resultDetailsGrid = document.getElementById('resultDetailsGrid');
+  const oneWordCommentText = document.getElementById('oneWordCommentText');
   const feedbackList = document.getElementById('feedbackList');
-  const goldenRulesGrid = document.getElementById('goldenRulesGrid');
+  const perfectAnswersGrid = document.getElementById('perfectAnswersGrid');
+  const quizBody = document.querySelector('.quiz-body');
 
   const openGuideBtn = document.getElementById('openGuideBtn');
   const openZukanBtn = document.getElementById('openZukanBtn');
   const resultZukanBtn = document.getElementById('resultZukanBtn');
-  const openStepsModalBtn = document.getElementById('openStepsModalBtn');
 
   const guideModal = document.getElementById('guideModal');
   const guideModalBody = document.getElementById('guideModalBody');
@@ -113,6 +81,7 @@
   const toast = document.getElementById('toast');
 
   let toastTimer = null;
+  let lastRenderedQuestionIndex = -1;
 
   function showToast(message) {
     toast.textContent = message;
@@ -135,6 +104,7 @@
     state.currentQuestionIndex = 0;
     state.answers = {};
     state.lastResult = null;
+    lastRenderedQuestionIndex = -1;
     renderQuestion();
     showScreen(quizScreen);
   }
@@ -144,6 +114,13 @@
     const q = QUESTIONS[idx];
     const total = QUESTIONS.length;
     const selectedIds = state.answers[q.id] || [];
+
+    if (quizBody && idx !== lastRenderedQuestionIndex) {
+      quizBody.classList.remove('quiz-swap-anim');
+      void quizBody.offsetWidth;
+      quizBody.classList.add('quiz-swap-anim');
+      lastRenderedQuestionIndex = idx;
+    }
 
     quizStepLabel.textContent = `QUESTION ${idx + 1} / ${total}`;
     quizCategoryBadge.textContent = q.numberLabel;
@@ -301,75 +278,110 @@
     resultLvPill.textContent = `Lv.${character.level}`;
     resultDangerBadge.textContent = character.dangerDisplay;
     resultCharSvg.innerHTML = getCharacterSvg(character.level);
-    resultCharMotif.textContent = character.motif;
     resultCharName.textContent = character.name;
     resultCatchcopy.textContent = character.catchcopy;
 
-    // Special callouts (Lv.2 praise OR Lv.3-5 urgent)
-    specialCalloutContainer.innerHTML = '';
-    if (character.praiseBox) {
-      const box = document.createElement('div');
-      box.className = 'callout-box callout-praise';
-      const title = document.createElement('h4');
-      title.textContent = character.praiseBox.title;
-      const body = document.createElement('p');
-      body.textContent = character.praiseBox.body;
-      box.appendChild(title);
-      box.appendChild(body);
-      specialCalloutContainer.appendChild(box);
-    } else if (character.urgentBox) {
-      const box = document.createElement('div');
-      box.className = 'callout-box callout-urgent';
-      const title = document.createElement('h4');
-      title.textContent = URGENT_CALLOUT.title;
-      const body = document.createElement('p');
-      body.textContent = URGENT_CALLOUT.body;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'btn-urgent-guide';
-      btn.textContent = '🛡️ 今すぐ簡単対策＆アプリ紹介を見る';
-      btn.addEventListener('click', () => openModal(guideModal));
-      box.appendChild(title);
-      box.appendChild(body);
-      box.appendChild(btn);
-      specialCalloutContainer.appendChild(box);
-    }
-
-    // Detail cards
-    resultDetailsGrid.innerHTML = '';
-    const detailItems = [
-      { label: '🧩 あなたの管理スタイル・特徴', text: character.styleText },
-      { label: '⚠️ 潜んでいるリスク・注意点', text: character.riskText },
-      { label: '🚀 今日からできるワンポイントアクション', text: character.actionText },
-    ].filter((item) => Boolean(item.text));
-
-    detailItems.forEach((item) => {
-      const card = document.createElement('div');
-      card.className = 'detail-item-card';
-      const h4 = document.createElement('h4');
-      h4.textContent = item.label;
-      const p = document.createElement('p');
-      p.textContent = item.text;
-      card.appendChild(h4);
-      card.appendChild(p);
-      resultDetailsGrid.appendChild(card);
-    });
+    // One-word comment right after character & percentage
+    oneWordCommentText.textContent =
+      character.oneWordComment || character.zukanDesc || character.catchcopy;
 
     // Breakdown / Feedback list
     renderFeedbackList(breakdown);
 
-    // Golden rules
-    renderGoldenRules();
+    // Perfect 0% Answers guide
+    renderPerfectAnswers(breakdown);
 
     showScreen(resultScreen);
     animateScore(score);
   }
 
+  function createTwoFactorDiagram(action) {
+    const box = document.createElement('div');
+    box.className = 'tfa-diagram-box';
+
+    box.innerHTML = `
+      <div class="tfa-diagram-head">
+        <span class="tfa-diagram-pill">🛡️ 図解でわかる！</span>
+        <strong>二段階認証 ＝「ドアのカギを2つにする」イメージ</strong>
+      </div>
+
+      <div class="tfa-compare-grid">
+        <div class="tfa-case tfa-case-ng">
+          <div class="tfa-case-title">❌ パスワードだけ（1重ロック）</div>
+          <div class="tfa-flow-row">
+            <div class="tfa-node">
+              <span class="tfa-node-icon">😈</span>
+              <span class="tfa-node-label">攻撃者</span>
+            </div>
+            <span class="tfa-arrow" aria-hidden="true">➜</span>
+            <div class="tfa-node tfa-node-leak">
+              <span class="tfa-node-icon">🔑</span>
+              <span class="tfa-node-label">パス漏洩</span>
+            </div>
+            <span class="tfa-arrow" aria-hidden="true">➜</span>
+            <div class="tfa-node tfa-node-danger">
+              <span class="tfa-node-icon">💥</span>
+              <span class="tfa-node-label">乗っ取り!</span>
+            </div>
+          </div>
+          <p class="tfa-case-note">パスワードが1つ漏れただけで一発アウト…</p>
+        </div>
+
+        <div class="tfa-case tfa-case-ok">
+          <div class="tfa-case-title">✅ 二段階認証あり（2重ロック）</div>
+          <div class="tfa-flow-row">
+            <div class="tfa-node">
+              <span class="tfa-node-icon">😈</span>
+              <span class="tfa-node-label">攻撃者</span>
+            </div>
+            <span class="tfa-arrow" aria-hidden="true">➜</span>
+            <div class="tfa-node tfa-node-pass1">
+              <span class="tfa-node-icon">🔑</span>
+              <span class="tfa-node-label">1つ目通過</span>
+            </div>
+            <span class="tfa-arrow" aria-hidden="true">➜</span>
+            <div class="tfa-node tfa-node-shield">
+              <span class="tfa-node-icon">📱</span>
+              <span class="tfa-node-label">スマホ確認</span>
+            </div>
+            <span class="tfa-arrow" aria-hidden="true">➜</span>
+            <div class="tfa-node tfa-node-block">
+              <span class="tfa-node-icon">🚫</span>
+              <span class="tfa-node-label">ブロック!</span>
+            </div>
+          </div>
+          <p class="tfa-case-note">スマホを持っていない攻撃者は<strong>2つ目のカギ</strong>で止まる！</p>
+        </div>
+      </div>
+
+      <div class="tfa-passkey-tip">
+        <span>✨ <strong>パスキーとは？</strong></span>
+        <span>パスワード入力のかわりに<strong>「スマホの顔・指紋認証」</strong>だけでログインできる最新機能！ラクで超安全です。</span>
+      </div>
+    `;
+
+    if (action && action.refUrl) {
+      const refWrap = document.createElement('div');
+      refWrap.className = 'tfa-ref-wrap';
+      const refLink = document.createElement('a');
+      refLink.className = 'tfa-ref-link';
+      refLink.href = action.refUrl;
+      refLink.target = '_blank';
+      refLink.rel = 'noopener noreferrer';
+      refLink.textContent = action.refLabel || '参考：解説サイトを見る ↗';
+      refWrap.appendChild(refLink);
+      box.appendChild(refWrap);
+    }
+
+    return box;
+  }
+
   function renderFeedbackList(breakdown) {
     feedbackList.innerHTML = '';
-    breakdown.forEach(({ question, selectedOptions, questionScore, comboFeedback }) => {
+    breakdown.forEach(({ question, selectedOptions, questionScore, comboFeedback }, idx) => {
       const item = document.createElement('div');
       item.className = 'feedback-item';
+      item.style.animationDelay = `${idx * 70}ms`;
 
       const header = document.createElement('div');
       header.className = 'feedback-item-header';
@@ -416,7 +428,9 @@
           const actionWrap = document.createElement('div');
           actionWrap.className = 'feedback-action-wrap';
 
-          if (opt.action.type === 'openGuideModal') {
+          if (opt.action.type === 'twoFactorDiagram') {
+            actionWrap.appendChild(createTwoFactorDiagram(opt.action));
+          } else if (opt.action.type === 'openGuideModal') {
             const actionBtn = document.createElement('button');
             actionBtn.type = 'button';
             actionBtn.className = 'btn-feedback-action';
@@ -449,30 +463,50 @@
     });
   }
 
-  function renderGoldenRules() {
-    goldenRulesGrid.innerHTML = '';
-    GOLDEN_RULES.forEach((rule) => {
+  function renderPerfectAnswers(breakdown) {
+    if (!perfectAnswersGrid) return;
+    perfectAnswersGrid.innerHTML = '';
+
+    const scoreMap = new Map();
+    if (Array.isArray(breakdown)) {
+      breakdown.forEach((b) => scoreMap.set(b.question.id, b.questionScore));
+    }
+
+    PERFECT_ANSWERS.forEach((entry, idx) => {
+      const isCleared = scoreMap.get(entry.questionId) === 0;
       const card = document.createElement('div');
-      card.className = 'rule-card';
+      card.className = `perfect-card${isCleared ? ' is-cleared' : ''}`;
+      card.style.animationDelay = `${idx * 65}ms`;
 
-      const num = document.createElement('div');
-      num.className = 'rule-num';
-      num.textContent = rule.num;
+      const top = document.createElement('div');
+      top.className = 'perfect-card-top';
 
-      const content = document.createElement('div');
-      content.className = 'rule-content';
+      const qTag = document.createElement('span');
+      qTag.className = 'perfect-q-tag';
+      qTag.textContent = entry.qLabel;
 
-      const h4 = document.createElement('h4');
-      h4.textContent = rule.title;
+      const status = document.createElement('span');
+      status.className = `perfect-status-pill${isCleared ? ' cleared' : ''}`;
+      status.textContent = isCleared ? '✅ クリア済み' : '🎯 0%の正解';
 
-      const p = document.createElement('p');
-      p.textContent = rule.body;
+      top.appendChild(qTag);
+      top.appendChild(status);
 
-      content.appendChild(h4);
-      content.appendChild(p);
-      card.appendChild(num);
-      card.appendChild(content);
-      goldenRulesGrid.appendChild(card);
+      const ansEl = document.createElement('div');
+      ansEl.className = 'perfect-answer-text';
+      ansEl.textContent = entry.answer;
+
+      const reasonEl = document.createElement('p');
+      reasonEl.className = 'perfect-reason-text';
+      reasonEl.innerHTML = `<span class="perfect-reason-badge">理由</span>`;
+      const reasonSpan = document.createElement('span');
+      reasonSpan.textContent = entry.reason;
+      reasonEl.appendChild(reasonSpan);
+
+      card.appendChild(top);
+      card.appendChild(ansEl);
+      card.appendChild(reasonEl);
+      perfectAnswersGrid.appendChild(card);
     });
   }
 
@@ -489,54 +523,24 @@
     intro.appendChild(introBody);
     guideModalBody.appendChild(intro);
 
-    const stepsTitle = document.createElement('h3');
-    stepsTitle.className = 'modal-links-heading';
-    stepsTitle.textContent = '✨ 超カンタン3ステップ';
-    guideModalBody.appendChild(stepsTitle);
-
-    const stepsStack = document.createElement('div');
-    stepsStack.className = 'steps-stack';
-    GUIDE_MODAL_DATA.steps.forEach((s) => {
+    const featuresStack = document.createElement('div');
+    featuresStack.className = 'steps-stack';
+    GUIDE_MODAL_DATA.features.forEach((f) => {
       const card = document.createElement('div');
       card.className = 'step-card';
       const pill = document.createElement('span');
       pill.className = 'step-pill';
-      pill.textContent = s.step;
+      pill.textContent = f.tag;
       const h4 = document.createElement('h4');
-      h4.textContent = s.title;
+      h4.textContent = f.title;
       const p = document.createElement('p');
-      p.textContent = s.body;
+      p.textContent = f.body;
       card.appendChild(pill);
       card.appendChild(h4);
       card.appendChild(p);
-      stepsStack.appendChild(card);
+      featuresStack.appendChild(card);
     });
-    guideModalBody.appendChild(stepsStack);
-
-    const linksTitle = document.createElement('h3');
-    linksTitle.className = 'modal-links-heading';
-    linksTitle.textContent = '🔗 公式リンク一覧';
-    guideModalBody.appendChild(linksTitle);
-
-    const linksList = document.createElement('div');
-    linksList.className = 'modal-official-links';
-    GUIDE_MODAL_DATA.links.forEach((item) => {
-      const a = document.createElement('a');
-      a.className = 'modal-link-item';
-      a.href = item.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-
-      const left = document.createElement('span');
-      left.textContent = `${item.icon} ${item.title}`;
-      const right = document.createElement('span');
-      right.textContent = '開く ↗';
-
-      a.appendChild(left);
-      a.appendChild(right);
-      linksList.appendChild(a);
-    });
-    guideModalBody.appendChild(linksList);
+    guideModalBody.appendChild(featuresStack);
   }
 
   function renderZukanModalContent() {
@@ -586,18 +590,13 @@
       catchEl.className = 'zukan-catch';
       catchEl.textContent = char.catchcopy;
 
-      const motifEl = document.createElement('p');
-      motifEl.className = 'zukan-motif';
-      motifEl.textContent = char.motif;
-
       const descEl = document.createElement('p');
       descEl.className = 'zukan-desc';
-      descEl.textContent = char.styleText || (char.praiseBox ? char.praiseBox.body : '');
+      descEl.textContent = char.zukanDesc || char.oneWordComment || '';
 
       info.appendChild(meta);
       info.appendChild(name);
       info.appendChild(catchEl);
-      info.appendChild(motifEl);
       info.appendChild(descEl);
 
       card.appendChild(svgWrap);
@@ -629,11 +628,11 @@
     if (!state.lastResult) return;
     const { score, character } = state.lastResult;
     const shareText = [
-      '【大学生向け・乗っ取り危険度診断】',
+      '【パスワード防衛診断】',
       `判定キャラ：Lv.${character.level}「${character.name}」`,
       `乗っ取り危険度：${score}%（${character.dangerDisplay}）`,
       `ひとこと：${character.catchcopy}`,
-      '#パスワード防衛タイプ診断 #セキュリティチェック',
+      '#パスワード防衛診断 #セキュリティチェック',
     ].join('\n');
 
     try {
@@ -808,26 +807,6 @@
     };
   }
 
-  function updatePaperPwdPreview() {
-    const val = simInputA.value;
-    if (!val) {
-      paperPwdPreview.textContent = '（STEP 1で入力すると表示）';
-    } else {
-      paperPwdPreview.textContent = showPaperPwd ? val : '•'.repeat(Math.min(val.length, 24));
-    }
-    togglePaperPwdBtn.textContent = showPaperPwd ? '🙈 隠す' : '👁️ 表示';
-  }
-
-  function updateVaultPwdPreview() {
-    const val = simInputB.value;
-    if (!val) {
-      vaultPwdPreview.textContent = '（STEP 1で作成すると表示）';
-    } else {
-      vaultPwdPreview.textContent = showVaultPwd ? val : '•'.repeat(Math.min(val.length, 24));
-    }
-    toggleVaultPwdBtn.textContent = showVaultPwd ? '🙈 隠す' : '👁️ 表示';
-  }
-
   function updateStrengthUI_A() {
     const res = evaluatePassword(simInputA.value, true);
     strengthTextA.textContent = res.label;
@@ -836,7 +815,6 @@
     strengthBarA.style.width = `${res.score}%`;
     strengthBarA.style.backgroundColor = res.color;
     strengthAdviceA.textContent = res.advice;
-    updatePaperPwdPreview();
 
     const personalCheckItem = res.personalInfo.hasMatch
       ? { warn: true, ok: false, text: `個人情報なし（${res.personalInfo.matchedTypes.join('・')}を検出）` }
@@ -862,112 +840,23 @@
     });
   }
 
-  function updateStrengthUI_B(isAutoGenerated = false) {
-    const res = evaluatePassword(simInputB.value);
-    strengthTextB.textContent = res.label;
-    strengthTextB.style.color = res.color;
-    strengthLenB.textContent = `${res.len}文字`;
-    strengthBarB.style.width = `${res.score}%`;
-    strengthBarB.style.backgroundColor = res.color;
-    updateVaultPwdPreview();
-
-    if (isAutoGenerated) {
-      strengthAdviceB.textContent =
-        '⚡ 自動生成されたランダム16桁！人間には覚えられませんが、下の「パスワード」アプリに保存すれば覚える必要ゼロで最強になります。';
-    } else if (res.len > 0) {
-      strengthAdviceB.textContent =
-        `${res.advice}（※ 普段のサイトは手入力より「⚡ 自動生成」ボタンを使うと、使い回しを防げて一番安全です！）`;
-    } else {
-      strengthAdviceB.textContent =
-        '自分で入力してみるか、「⚡ 強力なパスワードを自動生成」を押して下の擬似アプリへ保存してみよう！';
-    }
-  }
-
-  function generateStrongPassword(length = 16) {
-    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-    const lower = 'abcdefghijkmnopqrstuvwxyz';
-    const digits = '23456789';
-    const symbols = '!@#$%&*-_+?';
-    const all = upper + lower + digits + symbols;
-
-    const pick = (chars) => {
-      const arr = new Uint32Array(1);
-      window.crypto.getRandomValues(arr);
-      return chars[arr[0] % chars.length];
-    };
-
-    const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
-    for (let i = chars.length; i < length; i += 1) {
-      chars.push(pick(all));
-    }
-
-    for (let i = chars.length - 1; i > 0; i -= 1) {
-      const arr = new Uint32Array(1);
-      window.crypto.getRandomValues(arr);
-      const j = arr[0] % (i + 1);
-      [chars[i], chars[j]] = [chars[j], chars[i]];
-    }
-    return chars.join('');
-  }
-
-  function switchSimTab(tab) {
-    const isA = tab === 'A';
-    simTabA.classList.toggle('active', isA);
-    simTabB.classList.toggle('active', !isA);
-    simTabA.setAttribute('aria-selected', String(isA));
-    simTabB.setAttribute('aria-selected', String(!isA));
-    simPanelA.classList.toggle('hidden', !isA);
-    simPanelB.classList.toggle('hidden', isA);
-  }
-
-  function openCongratsModal(clearedCase) {
-    const bothCleared = state.simCleared.A && state.simCleared.B;
-
-    congratsBadge.textContent = bothCleared ? '🏆 COMPLETE MASTER!' : 'MISSION CLEAR!';
-    congratsSubtitle.textContent =
-      clearedCase === 'A'
-        ? 'ケースA：自分で覚えるパスワード作成＆安全な保管をマスター！'
-        : 'ケースB：自動生成＆パスワードアプリ保存をマスター！';
-
+  function openCongratsModal() {
+    congratsBadge.textContent = 'MISSION CLEAR!';
+    congratsSubtitle.textContent = '強いオリジナルパスワードの作成に成功しました！';
     congratsMessageBox.textContent =
-      clearedCase === 'A'
-        ? '推測されにくいパスフレーズを作り、他のサイトとも使い回さず、万が一に備えて自宅の安全な場所に紙で控える——「アプリを開けない場面」における完璧な防衛スタイルです！'
-        : '覚えられないほど強力なランダムパスワードを自動生成し、スマホ標準の「パスワード」アプリに保存することで、暗記の負担ゼロ＆フィッシング詐欺対策まで一気に達成できました！';
+      '推測されにくい長さと文字の組み合わせになっていて、個人情報も入っていません！このコツを覚えておけば、端末のロックや大切なアカウントもぐっと安全になります。';
 
-    congratsProgressRow.innerHTML = '';
-    const pillA = document.createElement('span');
-    pillA.className = `congrats-status-pill${state.simCleared.A ? ' cleared' : ''}`;
-    pillA.textContent = state.simCleared.A ? '✓ ケースA クリア' : '・ ケースA 未クリア';
-    const pillB = document.createElement('span');
-    pillB.className = `congrats-status-pill${state.simCleared.B ? ' cleared' : ''}`;
-    pillB.textContent = state.simCleared.B ? '✓ ケースB クリア' : '・ ケースB 未クリア';
-    congratsProgressRow.appendChild(pillA);
-    congratsProgressRow.appendChild(pillB);
-
-    if (bothCleared) {
-      congratsNextCaseBtn.textContent = '🎉 両ケース制覇！もう1回別のパスワードを試す';
-      congratsNextCaseBtn.onclick = () => closeModal(congratsModal);
-    } else if (clearedCase === 'A') {
-      congratsNextCaseBtn.textContent = '次は「ケースB（普段のSNS・通販サイト）」もやってみる →';
-      congratsNextCaseBtn.onclick = () => {
-        closeModal(congratsModal);
-        switchSimTab('B');
-      };
-    } else {
-      congratsNextCaseBtn.textContent = '次は「ケースA（自分で覚えるパスワード）」もやってみる →';
-      congratsNextCaseBtn.onclick = () => {
-        closeModal(congratsModal);
-        switchSimTab('A');
-      };
-    }
+    congratsBackResultBtn.textContent = state.lastResult
+      ? '診断結果に戻る'
+      : 'スタート画面に戻る';
 
     openModal(congratsModal);
   }
 
-  function handleSavePaperA() {
+  function handleSimComplete() {
     const evalRes = evaluatePassword(simInputA.value, true);
     if (evalRes.len === 0) {
-      showToast('先にSTEP 1でパスワードを入力してみてね！');
+      showToast('先にパスワードを入力してみてね！');
       simInputA.focus();
       return;
     }
@@ -976,116 +865,49 @@
 
     if (evalRes.personalInfo.hasMatch) {
       simFeedbackA.classList.add('is-ng');
-      simFeedbackA.textContent = `🚨 STEP 1のパスワードに個人情報（${evalRes.personalInfo.matchedTypes.join('・')}）が入っています！別の文字列に直してから保管しよう。`;
+      simFeedbackA.textContent = `🚨 パスワードに個人情報（${evalRes.personalInfo.matchedTypes.join('・')}）が入っています！別の表現に変えてみよう。`;
       return;
     }
     if (!checkNoReuseA.checked) {
       simFeedbackA.classList.add('is-ng');
       simFeedbackA.textContent =
-        '⚠️ 他のSNS・サイトと使い回さないことが大切です！STEP 1の「使い回しなし」を確認しよう。';
-      return;
-    }
-    if (!confirmOfflinePaper.checked) {
-      simFeedbackA.classList.add('is-ng');
-      simFeedbackA.textContent =
-        '⚠️ スクショやメモ帳アプリではなく、「自宅の安全な場所に紙で保管する」にチェックを入れてオフライン保管しよう！';
+        '⚠️ 他のSNS・サイトと使い回さないことも大切です！「使い回しなし」のチェックも確認してみよう。';
       return;
     }
 
     if (evalRes.isStrongEnough) {
-      paperSavedStamp.classList.remove('hidden');
       simFeedbackA.classList.add('is-ok');
-      const hintTxt = (paperHintInput.value || '').trim();
-      simFeedbackA.textContent = hintTxt
-        ? `🎉 よくできました！！ヒント「${hintTxt}」と一緒に自宅の安全な場所へオフライン保管完了です！`
-        : '🎉 よくできました！！強いパスフレーズを作成し、自宅の安全な場所へオフライン保管完了です！';
-      state.simCleared.A = true;
-      simDoneA.classList.remove('hidden');
-      openCongratsModal('A');
+      simFeedbackA.textContent =
+        '🎉 よくできました！！推測されにくく個人情報も含まない強いパスワードが作れました！';
+      openCongratsModal();
     } else {
       simFeedbackA.classList.add('is-ng');
       simFeedbackA.textContent =
-        '👍 保管の手順はバッチリ！あとはSTEP 1のパスワードをもう少し長く（実質10文字以上・危険パターンなし）にしてから保管してみよう！';
+        '👍 もう一息！実質10文字以上にして、英大文字・小文字・数字・記号を組み合わせると合格ラインになります。';
     }
-  }
-
-  function renderVaultSavedEntry() {
-    const existingNew = vaultSavedList.querySelector('.is-new');
-    if (existingNew) existingNew.remove();
-
-    const item = document.createElement('div');
-    item.className = 'vault-saved-item is-new';
-
-    const main = document.createElement('div');
-    main.className = 'vault-item-main';
-    const site = document.createElement('strong');
-    site.textContent = 'campusmart.example.jp';
-    const user = document.createElement('small');
-    user.textContent = 'daigaku_taro@example.ac.jp';
-    main.appendChild(site);
-    main.appendChild(user);
-
-    const pill = document.createElement('span');
-    pill.className = 'vault-item-pill';
-    pill.textContent = '✓ NEW! 自動入力ON';
-
-    item.appendChild(main);
-    item.appendChild(pill);
-    vaultSavedList.prepend(item);
-  }
-
-  function handleVaultSaveB() {
-    const evalRes = evaluatePassword(simInputB.value, false);
-    if (evalRes.len === 0) {
-      showToast('先にSTEP 1でパスワードを入力するか自動生成を押してね！');
-      simInputB.focus();
-      return;
-    }
-
-    vaultSaveBtn.disabled = true;
-    vaultSaveBtn.textContent = '🔓 Face ID / 指紋認証を確認中...';
-
-    setTimeout(() => {
-      vaultSaveBtn.disabled = false;
-      vaultSaveBtn.textContent = '✓ 「パスワード」アプリに保存済み（もう一度保存）';
-
-      renderVaultSavedEntry();
-      simFeedbackB.classList.remove('hidden', 'is-ok', 'is-ng');
-      simFeedbackB.classList.add('is-ok');
-      simFeedbackB.textContent =
-        '🎉 よくできました！！下の「保存済みパスワード一覧」に暗号化して保存されました。次回からは顔認証・指紋認証だけで自動入力できます！';
-      state.simCleared.B = true;
-      simDoneB.classList.remove('hidden');
-      openCongratsModal('B');
-    }, 450);
-  }
-
-  function handleVaultSkipB() {
-    simFeedbackB.classList.remove('hidden', 'is-ok', 'is-ng');
-    simFeedbackB.classList.add('is-ng');
-    simFeedbackB.textContent =
-      '⚠️ 保存しないと「次回ログインできなくなってリセット」や「メモ帳に貼って漏洩リスク」につながりがち！上の青いボタンからアプリ保存を体験してみよう。';
   }
 
   function openSimulation() {
+    backToResultBtn.textContent = state.lastResult
+      ? '← 診断結果に戻る'
+      : '← スタート画面に戻る';
     updateStrengthUI_A();
-    updateStrengthUI_B(false);
     showScreen(simScreen);
   }
 
   // Event bindings
   brandHomeBtn.addEventListener('click', () => showScreen(startScreen));
   startBtn.addEventListener('click', startQuiz);
+  startSimBtn.addEventListener('click', openSimulation);
   prevBtn.addEventListener('click', handlePrev);
   nextBtn.addEventListener('click', handleNext);
   retryBtn.addEventListener('click', startQuiz);
   shareBtn.addEventListener('click', handleShareResult);
-  resultSimBtn.addEventListener('click', openSimulation);
   openSimBtn.addEventListener('click', openSimulation);
-  backToResultBtn.addEventListener('click', () => showScreen(resultScreen));
+  backToResultBtn.addEventListener('click', () => {
+    showScreen(state.lastResult ? resultScreen : startScreen);
+  });
 
-  simTabA.addEventListener('click', () => switchSimTab('A'));
-  simTabB.addEventListener('click', () => switchSimTab('B'));
   simInputA.addEventListener('input', updateStrengthUI_A);
   [checkBirthYear, checkBirthMonth, checkBirthDay, checkName, checkPhone].forEach((el) => {
     el.addEventListener('input', updateStrengthUI_A);
@@ -1103,33 +925,21 @@
     simInputA.value = 'KinouNoKare-2026!';
     updateStrengthUI_A();
   });
-  togglePaperPwdBtn.addEventListener('click', () => {
-    showPaperPwd = !showPaperPwd;
-    updatePaperPwdPreview();
-  });
-  savePaperBtn.addEventListener('click', handleSavePaperA);
+  simCompleteBtn.addEventListener('click', handleSimComplete);
 
+  congratsRetrySimBtn.addEventListener('click', () => {
+    closeModal(congratsModal);
+    simInputA.value = '';
+    simFeedbackA.classList.add('hidden');
+    updateStrengthUI_A();
+    simInputA.focus();
+  });
   congratsBackResultBtn.addEventListener('click', () => {
     closeModal(congratsModal);
-    showScreen(resultScreen);
+    showScreen(state.lastResult ? resultScreen : startScreen);
   });
-
-  simInputB.addEventListener('input', () => {
-    updateStrengthUI_B(false);
-  });
-  simAutoGenBtn.addEventListener('click', () => {
-    simInputB.value = generateStrongPassword(16);
-    updateStrengthUI_B(true);
-  });
-  toggleVaultPwdBtn.addEventListener('click', () => {
-    showVaultPwd = !showVaultPwd;
-    updateVaultPwdPreview();
-  });
-  vaultSaveBtn.addEventListener('click', handleVaultSaveB);
-  vaultSkipBtn.addEventListener('click', handleVaultSkipB);
 
   openGuideBtn.addEventListener('click', () => openModal(guideModal));
-  openStepsModalBtn.addEventListener('click', () => openModal(guideModal));
   openZukanBtn.addEventListener('click', () => openModal(zukanModal));
   resultZukanBtn.addEventListener('click', () => openModal(zukanModal));
 
